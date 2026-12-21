@@ -1,38 +1,8 @@
-# Compiled class files
-*.class
-
-# Package files
-*.jar
-*.war
-*.ear
-
-# IDE files
-.idea/
-*.iml
-*.ipr
-*.iws
-.vscode/
-.settings/
-.project
-.classpath
-*.swp
-*.swo
-*~
-
-# Build directories
-out/
-build/
-bin/
 target/
-
-# OS files
+.env
+uploads/
+*.log
+.idea/
+.vscode/
 .DS_Store
 Thumbs.db
-desktop.ini
-
-# Log files
-*.log
-
-# Temporary files
-*.tmp
-*.bak
