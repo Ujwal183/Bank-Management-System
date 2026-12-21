@@ -1,5 +1,6 @@
 package edu.campus.funds.repo;
 import edu.campus.funds.domain.*;
+import jakarta.persistence.LockModeType;
 import org.springframework.data.jpa.repository.*;
 import org.springframework.data.repository.query.Param;
 import java.util.*;
