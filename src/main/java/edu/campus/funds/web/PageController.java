@@ -28,6 +28,7 @@ public class PageController {
         this.funds=funds;this.admin=admin;this.current=current;this.receipts=receipts;
         this.users=users;this.classrooms=classrooms;this.ledger=ledger;this.expenses=expenses;
     }
+    @GetMapping("/health") @ResponseBody String health() { return "OK"; }
     @GetMapping("/login") String login() { return "login"; }
     @GetMapping("/") String dashboard(Model model) {
         model.addAttribute("dashboard",funds.dashboard());

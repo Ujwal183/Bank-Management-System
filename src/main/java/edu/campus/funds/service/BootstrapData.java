@@ -18,7 +18,8 @@ public class BootstrapData {
                                  @Value("${app.bootstrap.admin-name}") String adminName,
                                  @Value("${app.bootstrap.class-name}") String className,
                                  @Value("${app.bootstrap.class-code}") String classCode,
-                                 @Value("${app.bootstrap.starting-budget}") BigDecimal opening) {
+                                 @Value("${app.bootstrap.starting-budget}") BigDecimal opening,
+                                 @Value("${app.bootstrap.demo-users:true}") boolean demoUsers) {
         return args -> {
             if(users.count()>0) return;
             Classroom room=rooms.save(new Classroom(className,classCode,opening));
@@ -27,9 +28,11 @@ public class BootstrapData {
             categories.save(new CategoryBudget(room,"Events",new BigDecimal("20000.00")));
             categories.save(new CategoryBudget(room,"Supplies",new BigDecimal("10000.00")));
             categories.save(new CategoryBudget(room,"Trips",new BigDecimal("15000.00")));
-            users.save(new AppUser("demo_rep",encoder.encode("DemoRep123!"),"Demo Class Representative",Role.CLASS_REP,room));
-            users.save(new AppUser("demo_advisor",encoder.encode("DemoAdvisor123!"),"Demo Faculty Advisor",Role.ADVISOR,room));
-            users.save(new AppUser("demo_student",encoder.encode("DemoStudent123!"),"Demo Student",Role.STUDENT,room));
+            if(demoUsers) {
+                users.save(new AppUser("demo_rep",encoder.encode("DemoRep123!"),"Demo Class Representative",Role.CLASS_REP,room));
+                users.save(new AppUser("demo_advisor",encoder.encode("DemoAdvisor123!"),"Demo Faculty Advisor",Role.ADVISOR,room));
+                users.save(new AppUser("demo_student",encoder.encode("DemoStudent123!"),"Demo Student",Role.STUDENT,room));
+            }
         };
     }
 }
