@@ -11,7 +11,7 @@ public class SecurityConfig {
     @Bean PasswordEncoder passwordEncoder() { return new BCryptPasswordEncoder(); }
     @Bean SecurityFilterChain security(HttpSecurity http) throws Exception {
         return http.authorizeHttpRequests(a -> a
-            .requestMatchers("/login", "/css/**").permitAll()
+            .requestMatchers("/login", "/css/**", "/health").permitAll()
             .requestMatchers("/admin/**").hasRole("ADMIN")
             .requestMatchers("/expenses/new", "/expenses").hasAnyRole("CLASS_REP", "ADMIN")
             .requestMatchers("/contributions", "/budgets/categories").hasAnyRole("CLASS_REP", "ADVISOR", "ADMIN")

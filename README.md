@@ -109,3 +109,8 @@ src/main/resources/
 
 ## Build check
 GitHub Actions packages the app on pushes and pull requests to `main`. The workflow compiles the application; the repository does not yet include automated application tests.
+
+## Render deployment
+The root `render.yaml` Blueprint configures a free Docker web service and a Render Postgres database in Singapore. It generates a private administrator password and omits the predictable demo role accounts. Use the admin account to create class representatives, advisors, and students after the first deploy.
+
+Render's free Postgres database expires 30 days after creation, and its free web service can spin down when idle. Uploaded receipts use temporary storage on the free web service and can disappear after a restart or deploy. Upgrade or attach external persistent storage before relying on this for long-term records. Do not store real funds or sensitive student data in this demo deployment.
