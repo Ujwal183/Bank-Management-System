@@ -1,123 +1,84 @@
--- ============================================================
--- Bank Management System - Database Schema
--- Author: Ujwal
--- Created: 2026-05-14
--- Database: bank_management_system
--- ============================================================
+-- Classroom Funds schema (MySQL 8+).
+-- Hibernate creates/updates these structures on first application start.
+-- The application stores simulated funds only. No payment data is stored.
 
--- Create database
-CREATE DATABASE IF NOT EXISTS bank_management_system;
-USE bank_management_system;
+CREATE DATABASE IF NOT EXISTS classroom_funds
+  CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci;
+USE classroom_funds;
 
--- ============================================================
--- Table: admins
--- Stores administrator credentials and information
--- ============================================================
-CREATE TABLE IF NOT EXISTS admins (
-    admin_id INT AUTO_INCREMENT PRIMARY KEY,
-    username VARCHAR(50) NOT NULL UNIQUE,
-    password VARCHAR(255) NOT NULL,
-    full_name VARCHAR(100) NOT NULL,
-    email VARCHAR(100),
-    created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
-    last_login TIMESTAMP NULL
+CREATE TABLE IF NOT EXISTS classrooms (
+  id BIGINT NOT NULL AUTO_INCREMENT PRIMARY KEY,
+  name VARCHAR(120) NOT NULL,
+  code VARCHAR(30) NOT NULL UNIQUE,
+  starting_budget DECIMAL(13,2) NOT NULL DEFAULT 0.00,
+  created_at TIMESTAMP(6) NOT NULL
 ) ENGINE=InnoDB;
 
--- ============================================================
--- Table: customers
--- Stores customer personal information
--- ============================================================
-CREATE TABLE IF NOT EXISTS customers (
-    customer_id INT AUTO_INCREMENT PRIMARY KEY,
-    first_name VARCHAR(50) NOT NULL,
-    last_name VARCHAR(50) NOT NULL,
-    email VARCHAR(100) UNIQUE,
-    phone VARCHAR(15) NOT NULL,
-    address VARCHAR(255),
-    city VARCHAR(50),
-    state VARCHAR(50),
-    pin_code VARCHAR(10),
-    date_of_birth DATE,
-    gender ENUM('Male', 'Female', 'Other') DEFAULT 'Male',
-    id_proof_type VARCHAR(50),
-    id_proof_number VARCHAR(50),
-    created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
-    updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP
+CREATE TABLE IF NOT EXISTS app_users (
+  id BIGINT NOT NULL AUTO_INCREMENT PRIMARY KEY,
+  username VARCHAR(60) NOT NULL UNIQUE,
+  password_hash VARCHAR(255) NOT NULL,
+  full_name VARCHAR(120) NOT NULL,
+  role VARCHAR(30) NOT NULL,
+  classroom_id BIGINT NULL,
+  active BOOLEAN NOT NULL DEFAULT TRUE,
+  created_at TIMESTAMP(6) NOT NULL,
+  CONSTRAINT fk_user_classroom FOREIGN KEY (classroom_id) REFERENCES classrooms(id)
 ) ENGINE=InnoDB;
 
--- ============================================================
--- Table: accounts
--- Stores bank account information linked to customers
--- ============================================================
-CREATE TABLE IF NOT EXISTS accounts (
-    account_id INT AUTO_INCREMENT PRIMARY KEY,
-    account_number VARCHAR(20) NOT NULL UNIQUE,
-    customer_id INT NOT NULL,
-    account_type ENUM('Savings', 'Current', 'Fixed Deposit') DEFAULT 'Savings',
-    balance DECIMAL(15, 2) DEFAULT 0.00,
-    pin VARCHAR(10) NOT NULL,
-    status ENUM('Active', 'Inactive', 'Closed') DEFAULT 'Active',
-    created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
-    updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
-    FOREIGN KEY (customer_id) REFERENCES customers(customer_id)
-        ON DELETE CASCADE ON UPDATE CASCADE
+CREATE TABLE IF NOT EXISTS category_budgets (
+  id BIGINT NOT NULL AUTO_INCREMENT PRIMARY KEY,
+  classroom_id BIGINT NOT NULL,
+  name VARCHAR(60) NOT NULL,
+  limit_amount DECIMAL(13,2) NOT NULL,
+  CONSTRAINT uq_category_class_name UNIQUE (classroom_id, name),
+  CONSTRAINT fk_category_classroom FOREIGN KEY (classroom_id) REFERENCES classrooms(id)
 ) ENGINE=InnoDB;
 
--- ============================================================
--- Table: transactions
--- Stores all transaction records
--- ============================================================
-CREATE TABLE IF NOT EXISTS transactions (
-    transaction_id INT AUTO_INCREMENT PRIMARY KEY,
-    account_number VARCHAR(20) NOT NULL,
-    transaction_type ENUM('Deposit', 'Withdrawal', 'Transfer In', 'Transfer Out') NOT NULL,
-    amount DECIMAL(15, 2) NOT NULL,
-    balance_after DECIMAL(15, 2) NOT NULL,
-    recipient_account VARCHAR(20) NULL,
-    description VARCHAR(255),
-    transaction_date TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
-    FOREIGN KEY (account_number) REFERENCES accounts(account_number)
-        ON DELETE CASCADE ON UPDATE CASCADE
+CREATE TABLE IF NOT EXISTS expenses (
+  id BIGINT NOT NULL AUTO_INCREMENT PRIMARY KEY,
+  classroom_id BIGINT NOT NULL,
+  category_id BIGINT NOT NULL,
+  amount DECIMAL(13,2) NOT NULL,
+  reason VARCHAR(500) NOT NULL,
+  receipt_path VARCHAR(255) NULL,
+  status VARCHAR(20) NOT NULL,
+  submitted_by_id BIGINT NOT NULL,
+  reviewed_by_id BIGINT NULL,
+  review_note VARCHAR(500) NULL,
+  created_at TIMESTAMP(6) NOT NULL,
+  reviewed_at TIMESTAMP(6) NULL,
+  CONSTRAINT fk_expense_class FOREIGN KEY (classroom_id) REFERENCES classrooms(id),
+  CONSTRAINT fk_expense_category FOREIGN KEY (category_id) REFERENCES category_budgets(id),
+  CONSTRAINT fk_expense_submitter FOREIGN KEY (submitted_by_id) REFERENCES app_users(id),
+  CONSTRAINT fk_expense_reviewer FOREIGN KEY (reviewed_by_id) REFERENCES app_users(id),
+  INDEX idx_expense_class_date (classroom_id, created_at),
+  INDEX idx_expense_class_status (classroom_id, status)
 ) ENGINE=InnoDB;
 
--- ============================================================
--- Indexes for performance
--- ============================================================
-CREATE INDEX idx_account_number ON accounts(account_number);
-CREATE INDEX idx_customer_id ON accounts(customer_id);
-CREATE INDEX idx_transaction_account ON transactions(account_number);
-CREATE INDEX idx_transaction_date ON transactions(transaction_date);
+CREATE TABLE IF NOT EXISTS ledger_entries (
+  id BIGINT NOT NULL AUTO_INCREMENT PRIMARY KEY,
+  classroom_id BIGINT NOT NULL,
+  type VARCHAR(30) NOT NULL,
+  amount DECIMAL(13,2) NOT NULL,
+  description VARCHAR(500) NOT NULL,
+  recorded_by_id BIGINT NOT NULL,
+  expense_id BIGINT NULL UNIQUE,
+  created_at TIMESTAMP(6) NOT NULL,
+  CONSTRAINT fk_ledger_class FOREIGN KEY (classroom_id) REFERENCES classrooms(id),
+  CONSTRAINT fk_ledger_actor FOREIGN KEY (recorded_by_id) REFERENCES app_users(id),
+  CONSTRAINT fk_ledger_expense FOREIGN KEY (expense_id) REFERENCES expenses(id),
+  INDEX idx_ledger_class_date (classroom_id, created_at)
+) ENGINE=InnoDB;
 
--- ============================================================
--- Insert default admin user
--- Password: admin123
--- ============================================================
-INSERT INTO admins (username, password, full_name, email)
-VALUES ('admin', 'admin123', 'System Administrator', 'admin@bankms.com');
-
--- ============================================================
--- Insert sample customer data
--- ============================================================
-INSERT INTO customers (first_name, last_name, email, phone, address, city, state, pin_code, date_of_birth, gender, id_proof_type, id_proof_number)
-VALUES 
-('Rahul', 'Sharma', 'rahul.sharma@email.com', '9876543210', '123 MG Road', 'Mumbai', 'Maharashtra', '400001', '1995-06-15', 'Male', 'Aadhaar', '1234-5678-9012'),
-('Priya', 'Patel', 'priya.patel@email.com', '9876543211', '456 Park Street', 'Delhi', 'Delhi', '110001', '1998-03-22', 'Female', 'PAN Card', 'ABCDE1234F'),
-('Amit', 'Kumar', 'amit.kumar@email.com', '9876543212', '789 Lake View', 'Bangalore', 'Karnataka', '560001', '1992-11-08', 'Male', 'Voter ID', 'XYZ1234567');
-
--- ============================================================
--- Insert sample accounts
--- ============================================================
-INSERT INTO accounts (account_number, customer_id, account_type, balance, pin, status)
-VALUES 
-('BMS1000000001', 1, 'Savings', 50000.00, '1234', 'Active'),
-('BMS1000000002', 2, 'Current', 125000.00, '5678', 'Active'),
-('BMS1000000003', 3, 'Savings', 75000.00, '9012', 'Active');
-
--- ============================================================
--- Insert sample transactions
--- ============================================================
-INSERT INTO transactions (account_number, transaction_type, amount, balance_after, description)
-VALUES 
-('BMS1000000001', 'Deposit', 50000.00, 50000.00, 'Initial deposit'),
-('BMS1000000002', 'Deposit', 125000.00, 125000.00, 'Initial deposit'),
-('BMS1000000003', 'Deposit', 75000.00, 75000.00, 'Initial deposit');
+CREATE TABLE IF NOT EXISTS audit_events (
+  id BIGINT NOT NULL AUTO_INCREMENT PRIMARY KEY,
+  actor_id BIGINT NULL,
+  action VARCHAR(60) NOT NULL,
+  entity_type VARCHAR(80) NOT NULL,
+  entity_id VARCHAR(80) NULL,
+  details VARCHAR(1000) NOT NULL,
+  created_at TIMESTAMP(6) NOT NULL,
+  CONSTRAINT fk_audit_actor FOREIGN KEY (actor_id) REFERENCES app_users(id),
+  INDEX idx_audit_created (created_at)
+) ENGINE=InnoDB;
